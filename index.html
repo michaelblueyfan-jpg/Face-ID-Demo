@@ -1,310 +1,937 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Face ID Demo</title>
-    
-    <link rel="icon" type="image/png" href="Face_ID_Icon.png">
-    <link rel="apple-touch-icon" href="Face_ID_Icon.png">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#ffffff">
 
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+<title>Face ID Demo</title>
 
-    <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", sans-serif;
-            background-color: #000;
-            margin: 0;
-            padding: 0;
-            user-select: none;
-            -webkit-tap-highlight-color: transparent;
-        }
-        .camera-mask {
-            border: 4px solid rgba(255, 255, 255, 0.25);
-            border-radius: 9999px;
-        }
-        
-        /* Smooth dash array animation for the final iOS checkmark */
-        .checkmark-circle {
-            stroke-dasharray: 166;
-            stroke-dashoffset: 166;
-            stroke-width: 2;
-            stroke-miterlimit: 10;
-            stroke: #22c55e;
-            fill: none;
-            animation: stroke 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
-        }
-        .checkmark-check {
-            transform-origin: 50% 50%;
-            stroke-dasharray: 48;
-            stroke-dashoffset: 48;
-            animation: stroke 0.3s cubic-bezier(0.65, 0, 0.45, 1) 0.6s forwards;
-        }
-        @keyframes stroke {
-            100% { stroke-dashoffset: 0; }
-        }
-    </style>
+<link rel="icon" type="image/png" href="Face_ID_Icon.png">
+<link rel="apple-touch-icon" href="Face_ID_Icon.png">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+
+<style>
+:root {
+    --blue: #007aff;
+    --green: #30d158;
+    --white: #ffffff;
+    --black: #000000;
+    --gray: #8e8e93;
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    font-family: -apple-system, BlinkMacSystemFont,
+                 "SF Pro Display", "SF Pro Text", sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+body {
+    background: #000;
+    user-select: none;
+}
+
+button {
+    font: inherit;
+    border: 0;
+    cursor: pointer;
+}
+
+.screen {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding:
+        calc(env(safe-area-inset-top) + 24px)
+        26px
+        calc(env(safe-area-inset-bottom) + 26px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .38s ease, visibility .38s;
+}
+
+.screen.active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.light {
+    background: #fff;
+    color: #000;
+}
+
+.dark {
+    background: #000;
+    color: #fff;
+}
+
+.content {
+    width: 100%;
+    max-width: 390px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    margin: auto;
+}
+
+.eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gray);
+    margin-bottom: 35px;
+}
+
+.face-icon {
+    width: 76px;
+    height: 76px;
+    color: var(--blue);
+    margin-bottom: 27px;
+}
+
+h1 {
+    font-size: 39px;
+    letter-spacing: -1.7px;
+    line-height: 1.08;
+    font-weight: 700;
+    margin: 0 0 17px;
+}
+
+h2 {
+    font-size: 27px;
+    letter-spacing: -.8px;
+    font-weight: 700;
+    line-height: 1.15;
+    margin: 0 0 13px;
+}
+
+.description {
+    color: #86868b;
+    font-size: 16px;
+    line-height: 1.48;
+    max-width: 340px;
+}
+
+.footer {
+    width: 100%;
+    max-width: 390px;
+    display: flex;
+    flex-direction: column;
+    gap: 19px;
+    align-items: center;
+}
+
+.privacy {
+    font-size: 12px;
+    color: #a1a1a6;
+    text-align: center;
+}
+
+.primary-button {
+    width: 100%;
+    min-height: 56px;
+    border-radius: 15px;
+    background: var(--blue);
+    color: white;
+    font-size: 17px;
+    font-weight: 600;
+    transition: background .2s, transform .2s;
+}
+
+.primary-button:active {
+    transform: scale(.985);
+    background: #0063d1;
+}
+
+.secondary-button {
+    color: var(--blue);
+    font-size: 17px;
+    font-weight: 500;
+    background: transparent;
+    padding: 10px 0;
+}
+
+/* Face ID illustration */
+
+.face-orbit {
+    width: 218px;
+    height: 218px;
+    position: relative;
+    display: grid;
+    place-items: center;
+    margin-bottom: 45px;
+}
+
+.orbit-ring {
+    position: absolute;
+    inset: 0;
+    border: 2px solid #333;
+    border-radius: 50%;
+}
+
+.orbit-ring::before {
+    content: "";
+    position: absolute;
+    inset: 12px;
+    border: 1px dashed #555;
+    border-radius: 50%;
+}
+
+.orbit-face {
+    width: 91px;
+    height: 91px;
+    color: white;
+    animation: breathe 3s ease-in-out infinite;
+}
+
+.orbit-sweep {
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    border-top-color: var(--blue);
+    animation: rotate 3s linear infinite;
+}
+
+@keyframes rotate {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes breathe {
+    50% { transform: scale(1.07); opacity: .7; }
+}
+
+/* Camera screen */
+
+#screen-3 {
+    padding: 0;
+    background: #000;
+    overflow: hidden;
+}
+
+#webcam {
+    display: none;
+}
+
+#output-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+}
+
+.camera-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        to bottom,
+        rgba(0,0,0,.58),
+        transparent 22%,
+        transparent 62%,
+        rgba(0,0,0,.8)
+    );
+    pointer-events: none;
+}
+
+.camera-header {
+    position: absolute;
+    top: calc(env(safe-area-inset-top) + 18px);
+    left: 26px;
+    z-index: 5;
+}
+
+.camera-guides {
+    position: absolute;
+    width: min(75vw, 310px);
+    height: min(75vw, 310px);
+    top: 43%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.corner {
+    position: absolute;
+    width: 47px;
+    height: 47px;
+    border-color: rgba(255,255,255,.9);
+    border-style: solid;
+    transition: border-color .35s, opacity .35s;
+}
+
+.corner.tl {
+    top: 0; left: 0;
+    border-width: 4px 0 0 4px;
+    border-radius: 17px 0 0 0;
+}
+
+.corner.tr {
+    top: 0; right: 0;
+    border-width: 4px 4px 0 0;
+    border-radius: 0 17px 0 0;
+}
+
+.corner.bl {
+    bottom: 0; left: 0;
+    border-width: 0 0 4px 4px;
+    border-radius: 0 0 0 17px;
+}
+
+.corner.br {
+    bottom: 0; right: 0;
+    border-width: 0 4px 4px 0;
+    border-radius: 0 0 17px 0;
+}
+
+.camera-guides.scanning .corner {
+    border-color: var(--blue);
+}
+
+.scan-line {
+    position: absolute;
+    left: 5%;
+    right: 5%;
+    top: 8%;
+    height: 2px;
+    opacity: 0;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #66b5ff,
+        white,
+        #66b5ff,
+        transparent
+    );
+    box-shadow: 0 0 16px #007aff;
+}
+
+.camera-guides.scanning .scan-line {
+    opacity: 1;
+    animation: scan 2.6s ease-in-out infinite;
+}
+
+@keyframes scan {
+    0% { top: 8%; }
+    50% { top: 88%; }
+    100% { top: 8%; }
+}
+
+.camera-bottom {
+    position: absolute;
+    bottom: calc(env(safe-area-inset-bottom) + 52px);
+    width: 100%;
+    padding: 0 28px;
+    text-align: center;
+    z-index: 5;
+}
+
+.camera-bottom h2 {
+    font-size: 25px;
+    margin-bottom: 10px;
+}
+
+.camera-bottom p {
+    color: rgba(255,255,255,.72);
+    font-size: 15px;
+    line-height: 1.45;
+    margin: 0;
+}
+
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 15px;
+    border-radius: 30px;
+    background: rgba(0,0,0,.58);
+    border: 1px solid rgba(255,255,255,.15);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .5px;
+    color: white;
+    margin-bottom: 17px;
+    backdrop-filter: blur(15px);
+}
+
+.status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #8e8e93;
+}
+
+.status-dot.live {
+    background: var(--blue);
+    box-shadow: 0 0 9px var(--blue);
+}
+
+#screen-4 .success-icon {
+    width: 94px;
+    height: 94px;
+    margin-bottom: 32px;
+}
+
+.success-circle {
+    stroke: var(--green);
+    stroke-width: 2;
+    fill: none;
+    stroke-dasharray: 166;
+    stroke-dashoffset: 166;
+    animation: draw .65s ease forwards;
+}
+
+.success-check {
+    stroke: var(--green);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+    stroke-dasharray: 48;
+    stroke-dashoffset: 48;
+    animation: draw .35s ease .55s forwards;
+}
+
+@keyframes draw {
+    to { stroke-dashoffset: 0; }
+}
+
+@media (max-height: 700px) {
+    .face-orbit {
+        width: 170px;
+        height: 170px;
+        margin-bottom: 25px;
+    }
+
+    .eyebrow {
+        margin-bottom: 20px;
+    }
+
+    .face-icon {
+        width: 62px;
+        height: 62px;
+        margin-bottom: 18px;
+    }
+
+    h1 {
+        font-size: 34px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+    }
+}
+</style>
 </head>
-<body class="w-full min-h-screen text-white overflow-hidden bg-black flex justify-center">
 
-    <div id="screen-1" class="absolute inset-0 bg-white text-black px-6 pt-24 pb-12 flex flex-col justify-between transition-opacity duration-300 z-30 items-center">
-        <div class="flex flex-col items-center flex-1 justify-center -mt-12 max-w-[400px] w-full">
-            <p class="text-[14px] font-semibold text-neutral-400 tracking-wide uppercase mb-8 text-center">Face ID Demo</p>
-            
-            <div class="w-20 h-20 text-[#147efb] mb-8">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-full h-full">
-                    <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" />
-                    <path d="M9 10h.01M15 10h.01" stroke-width="2"/>
-                    <path d="M12 9v4M8 15s1.5 2 4 2 4-2 4-2" />
-                </svg>
-            </div>
-            
-            <h1 class="text-[34px] font-bold tracking-tight text-neutral-900 mb-4 text-center">Face ID</h1>
-            <p class="text-[16px] leading-[1.4] text-neutral-500 text-center px-2">
-                iPhone can recognize the unique, three-dimensional features of your face to unlock automatically and make purchases from the App Store and other Apple services.
-            </p>
-        </div>
-        
-        <div class="flex flex-col items-center gap-5 w-full max-w-[400px]">
-            <p class="text-[12px] text-neutral-400 text-center">Your face data will not be saved.</p>
-            <button onclick="goToScreen(2)" class="w-full bg-[#147efb] hover:bg-blue-600 active:scale-[0.99] transition font-semibold text-white py-4 rounded-[14px] text-[17px]">
-                Continue
-            </button>
-        </div>
+<body>
+
+<!-- SCREEN 1: INTRODUCTION -->
+
+<section id="screen-1" class="screen light active">
+
+    <div class="content">
+
+        <p class="eyebrow">Face ID Demo</p>
+
+        <svg class="face-icon" viewBox="0 0 64 64" fill="none"
+             stroke="currentColor" stroke-width="3"
+             stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 22V13a5 5 0 0 1 5-5h9"/>
+            <path d="M42 8h9a5 5 0 0 1 5 5v9"/>
+            <path d="M56 42v9a5 5 0 0 1-5 5h-9"/>
+            <path d="M22 56h-9a5 5 0 0 1-5-5v-9"/>
+            <path d="M23 27h.1M41 27h.1" stroke-width="4"/>
+            <path d="M32 26v9"/>
+            <path d="M24 40q8 8 16 0"/>
+        </svg>
+
+        <h1>Face ID</h1>
+
+        <p class="description">
+            iPhone can recognize the unique, three-dimensional
+            features of your face to unlock automatically and
+            make purchases from the App Store and other Apple services.
+        </p>
+
     </div>
 
-    <div id="screen-2" class="absolute inset-0 bg-black text-white px-6 pt-16 pb-12 flex flex-col justify-between transition-opacity duration-300 opacity-0 pointer-events-none z-20 items-center">
-        <div class="w-full max-w-[400px] flex justify-start items-center h-12">
-            <button onclick="goToScreen(1)" class="text-[#147efb] text-[17px] hover:opacity-80">Cancel</button>
-        </div>
+    <div class="footer">
 
-        <div class="flex flex-col items-center flex-1 justify-center -mt-6 max-w-[400px] w-full">
-            <div class="relative w-48 h-48 border-2 border-dashed border-neutral-700 rounded-full flex items-center justify-center mb-12">
-                <div class="w-20 h-20 text-white">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="w-full h-full">
-                        <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" />
-                        <path d="M9 10h.01M15 10h.01" stroke-width="2"/>
-                        <path d="M12 9v4M8 15s1.5 2 4 2 4-2 4-2" />
-                    </svg>
-                </div>
-            </div>
-            <h2 class="text-[24px] font-bold mb-3 tracking-tight text-center">How to Set Up Face ID</h2>
-            <p class="text-[16px] text-neutral-400 leading-[1.4] text-center px-4">
-                First, position your face in the camera frame. Then move your head in a circle to show all the angles of your face.
-            </p>
-        </div>
+        <p class="privacy">Your face data will not be saved.</p>
 
-        <div class="w-full max-w-[400px]">
-            <button onclick="startCameraDemo()" class="w-full bg-[#147efb] hover:bg-blue-600 active:scale-[0.99] transition font-semibold text-white py-4 rounded-[14px] text-[17px]">
-                Get Started
-            </button>
-        </div>
+        <button class="primary-button" onclick="goToScreen(2)">
+            Continue
+        </button>
+
     </div>
 
-    <div id="screen-3" class="absolute inset-0 bg-black text-white flex flex-col justify-between transition-opacity duration-300 opacity-0 pointer-events-none z-10 items-center">
-        <video id="webcam" class="hidden" autoplay playsinline muted></video>
-        <canvas id="output_canvas" class="absolute inset-0 w-full h-full object-cover"></canvas>
-        
-        <div class="absolute inset-0 bg-black/40 pointer-events-none flex items-center justify-center">
-            <div class="camera-mask w-72 h-72 flex items-center justify-center relative">
-                <div id="scan-progress-text" class="absolute text-[12px] uppercase font-bold tracking-widest text-[#147efb] bg-black/80 px-4 py-1.5 rounded-full -bottom-12 transition-all">
-                    Waiting for face...
-                </div>
-            </div>
-        </div>
+</section>
 
-        <div class="relative z-40 w-full max-w-[400px] px-6 pt-16 pb-24 h-full flex flex-col justify-between pointer-events-auto">
-            <div class="flex justify-start items-center h-12">
-                <button onclick="stopCameraDemo()" class="text-[#147efb] text-[17px] font-medium drop-shadow">Cancel</button>
-            </div>
 
-            <div class="text-center">
-                <p id="instruction-prompt" class="text-white text-[18px] font-medium tracking-wide drop-shadow-md leading-snug">
-                    Position your face<br>within the frame.
-                </p>
-            </div>
-        </div>
+<!-- SCREEN 2: INSTRUCTIONS -->
+
+<section id="screen-2" class="screen dark">
+
+    <div style="width:100%;max-width:390px;">
+        <button class="secondary-button" onclick="goToScreen(1)">
+            Cancel
+        </button>
     </div>
 
-    <div id="screen-4" class="absolute inset-0 bg-black text-white px-6 pt-16 pb-12 flex flex-col justify-between transition-opacity duration-300 opacity-0 pointer-events-none z-40 items-center">
-        <div></div>
+    <div class="content">
 
-        <div class="flex flex-col items-center flex-1 justify-center max-w-[400px] w-full">
-            <div class="w-24 h-24 mb-8">
-                <svg viewBox="0 0 52 52" class="w-full h-full stroke-current text-green-500">
-                    <circle class="checkmark-circle" cx="26" cy="26" r="25" fill="none"/>
-                    <path class="checkmark-check" fill="none" stroke-width="3" stroke-linecap="round" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
-                </svg>
-            </div>
-            
-            <h2 class="text-[28px] font-bold mb-3 tracking-tight text-center">Face ID is Set Up</h2>
-            <p class="text-[16px] text-neutral-400 leading-[1.4] text-center px-6">
-                Your face features have been processed and scanned completely.
-            </p>
+        <div class="face-orbit">
+
+            <div class="orbit-ring"></div>
+            <div class="orbit-sweep"></div>
+
+            <svg class="orbit-face" viewBox="0 0 64 64"
+                 fill="none" stroke="currentColor"
+                 stroke-width="2.2" stroke-linecap="round">
+                <path d="M8 22V13a5 5 0 0 1 5-5h9"/>
+                <path d="M42 8h9a5 5 0 0 1 5 5v9"/>
+                <path d="M56 42v9a5 5 0 0 1-5 5h-9"/>
+                <path d="M22 56h-9a5 5 0 0 1-5-5v-9"/>
+                <path d="M23 27h.1M41 27h.1" stroke-width="4"/>
+                <path d="M32 26v9"/>
+                <path d="M24 40q8 8 16 0"/>
+            </svg>
+
         </div>
 
-        <div class="flex flex-col items-center gap-5 w-full max-w-[400px]">
-            <p class="text-[12px] text-neutral-400 text-center tracking-normal">
-                Your face data will not be saved.
-            </p>
-            <button onclick="goToScreen(1)" class="w-full bg-[#147efb] hover:bg-blue-600 active:scale-[0.99] transition font-semibold text-white py-4 rounded-[14px] text-[17px]">
-                Done
-            </button>
-        </div>
+        <h2>How to Set Up Face ID</h2>
+
+        <p class="description">
+            First, position your face within the camera frame.
+            Then gently turn your head to the left and right
+            as the demo scans your face.
+        </p>
+
     </div>
 
-    <script>
-        const videoElement = document.getElementById('webcam');
-        const canvasElement = document.getElementById('output_canvas');
-        const canvasCtx = canvasElement.getContext('2d');
-        const progressText = document.getElementById('scan-progress-text');
-        const instructionPrompt = document.getElementById('instruction-prompt');
-        
-        let currentStream = null;
-        let animationFrameId = null;
-        let progressSteps = { left: false, right: false };
-        let completeTriggered = false;
-        let activeScanArc = 0; // Tracking visual rotation meter
+    <div class="footer">
 
-        function resizeCanvas() {
-            canvasElement.width = window.innerWidth;
-            canvasElement.height = window.innerHeight;
+        <button class="primary-button" onclick="startCameraDemo()">
+            Get Started
+        </button>
+
+    </div>
+
+</section>
+
+
+<!-- SCREEN 3: CAMERA SCANNING -->
+
+<section id="screen-3" class="screen">
+
+    <video id="webcam" autoplay playsinline muted></video>
+
+    <canvas id="output-canvas"></canvas>
+
+    <div class="camera-shade"></div>
+
+    <div class="camera-header">
+        <button class="secondary-button" onclick="stopCameraDemo()">
+            Cancel
+        </button>
+    </div>
+
+    <div class="camera-guides" id="camera-guides">
+
+        <div class="corner tl"></div>
+        <div class="corner tr"></div>
+        <div class="corner bl"></div>
+        <div class="corner br"></div>
+
+        <div class="scan-line"></div>
+
+    </div>
+
+    <div class="camera-bottom">
+
+        <div class="status-pill">
+            <span id="status-dot" class="status-dot"></span>
+            <span id="scan-progress-text">Waiting for face...</span>
+        </div>
+
+        <h2 id="instruction-prompt">
+            Position your face
+        </h2>
+
+        <p id="instruction-detail">
+            Center your face within the frame.
+        </p>
+
+    </div>
+
+</section>
+
+
+<!-- SCREEN 4: SUCCESS -->
+
+<section id="screen-4" class="screen dark">
+
+    <div></div>
+
+    <div class="content">
+
+        <svg class="success-icon" viewBox="0 0 52 52">
+            <circle class="success-circle" cx="26" cy="26" r="25"/>
+            <path class="success-check"
+                  d="M14 27l8 8 17-18"/>
+        </svg>
+
+        <h2>Face ID is Set Up</h2>
+
+        <p class="description">
+            Your face has been successfully scanned in this demonstration.
+        </p>
+
+    </div>
+
+    <div class="footer">
+
+        <p class="privacy">Your face data will not be saved.</p>
+
+        <button class="primary-button" onclick="resetDemo()">
+            Done
+        </button>
+
+    </div>
+
+</section>
+
+
+<script>
+const video = document.getElementById("webcam");
+const canvas = document.getElementById("output-canvas");
+const ctx = canvas.getContext("2d");
+
+const progressText = document.getElementById("scan-progress-text");
+const instruction = document.getElementById("instruction-prompt");
+const detail = document.getElementById("instruction-detail");
+const guides = document.getElementById("camera-guides");
+const statusDot = document.getElementById("status-dot");
+
+let stream = null;
+let faceMesh = null;
+let running = false;
+let processing = false;
+let complete = false;
+let scanStep = 0;
+let stepStarted = 0;
+let lastFrameTime = 0;
+let animationFrame = null;
+
+function goToScreen(number) {
+    document.querySelectorAll(".screen").forEach(screen => {
+        screen.classList.remove("active");
+    });
+
+    document.getElementById("screen-" + number).classList.add("active");
+}
+
+function resizeCanvas() {
+    const ratio = window.devicePixelRatio || 1;
+
+    canvas.width = window.innerWidth * ratio;
+    canvas.height = window.innerHeight * ratio;
+}
+
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+function updateStatus(text, live = false) {
+    progressText.textContent = text;
+    statusDot.classList.toggle("live", live);
+}
+
+function updateInstruction(title, subtitle) {
+    instruction.textContent = title;
+    detail.textContent = subtitle;
+}
+
+function drawCamera(image) {
+    const width = canvas.width;
+    const height = canvas.height;
+
+    const scale = Math.max(
+        width / image.width,
+        height / image.height
+    );
+
+    const drawWidth = image.width * scale;
+    const drawHeight = image.height * scale;
+
+    const x = (width - drawWidth) / 2;
+    const y = (height - drawHeight) / 2;
+
+    ctx.clearRect(0, 0, width, height);
+
+    ctx.save();
+    ctx.translate(width, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(image, x, y, drawWidth, drawHeight);
+    ctx.restore();
+}
+
+function resetScan() {
+    scanStep = 0;
+    complete = false;
+    stepStarted = 0;
+
+    updateStatus("Waiting for face...");
+    updateInstruction(
+        "Position your face",
+        "Center your face within the frame."
+    );
+
+    guides.classList.remove("scanning");
+}
+
+async function initializeFaceMesh() {
+    if (faceMesh) return;
+
+    faceMesh = new FaceMesh({
+        locateFile: file =>
+            `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
+    });
+
+    faceMesh.setOptions({
+        maxNumFaces: 1,
+        refineLandmarks: false,
+        minDetectionConfidence: 0.6,
+        minTrackingConfidence: 0.6
+    });
+
+    faceMesh.onResults(onResults);
+}
+
+async function startCameraDemo() {
+    resetScan();
+    goToScreen(3);
+
+    try {
+        if (!navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia) {
+            throw new Error("Camera access requires HTTPS or localhost.");
         }
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
 
-        function goToScreen(screenNumber) {
-            const screens = ['screen-1', 'screen-2', 'screen-3', 'screen-4'];
-            screens.forEach(id => document.getElementById(id).classList.add('opacity-0', 'pointer-events-none'));
-            document.getElementById(`screen-${screenNumber}`).classList.remove('opacity-0', 'pointer-events-none');
-        }
+        await initializeFaceMesh();
 
-        function onResults(results) {
-            canvasCtx.save();
-            canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
-            
-            if (results.image) {
-                canvasCtx.drawImage(results.image, 0, 0, canvasElement.width, canvasElement.height);
+        stream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+                facingMode: "user",
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
             }
-
-            if (results.multiFaceLandmarks && results.multiFaceLandmarks.length > 0 && !completeTriggered) {
-                const landmarks = results.multiFaceLandmarks[0];
-                const noseTip = landmarks[1];
-                const leftCheek = landmarks[234];
-                const rightCheek = landmarks[454];
-
-                const leftDist = Math.abs(noseTip.x - leftCheek.x);
-                const rightDist = Math.abs(noseTip.x - rightCheek.x);
-                const ratio = leftDist / rightDist;
-
-                // Center coordinates of viewport circle ring mask
-                const cx = canvasElement.width / 2;
-                const cy = canvasElement.height / 2;
-                const radius = 144; // Matches w-72 layout
-
-                // Draw advanced visual scanning tracking ring dynamically
-                canvasCtx.beginPath();
-                canvasCtx.arc(cx, cy, radius, 0, activeScanArc * Math.PI);
-                canvasCtx.lineWidth = 6;
-                canvasCtx.strokeStyle = '#147efb';
-                canvasCtx.shadowBlur = 15;
-                canvasCtx.shadowColor = '#147efb';
-                canvasCtx.stroke();
-                
-                if (ratio > 1.6) {
-                    if(!progressSteps.left) {
-                        progressSteps.left = true;
-                        activeScanArc += 1.0;
-                    }
-                } else if (ratio < 0.6) {
-                    if(progressSteps.left && !progressSteps.right) {
-                        progressSteps.right = true;
-                        activeScanArc += 1.0;
-                    }
-                }
-
-                if (!progressSteps.left) {
-                    instructionPrompt.innerHTML = "Turn your head slowly<br>to the Left.";
-                    progressText.innerText = "Scanning: Look Left";
-                } else if (!progressSteps.right) {
-                    instructionPrompt.innerHTML = "Turn your head slowly<br>to the Right.";
-                    progressText.innerText = "Scanning: Look Right";
-                } else {
-                    progressText.innerText = "Processing Details...";
-                    completeTriggered = true;
-                    setTimeout(() => {
-                        stopCameraDemo();
-                        goToScreen(4);
-                    }, 800);
-                }
-            } else if (!completeTriggered) {
-                progressText.innerText = "Position Face In Circle";
-                progressText.style.color = '#ef4444';
-            }
-            canvasCtx.restore();
-        }
-
-        const faceMesh = new FaceMesh({
-            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
         });
 
-        faceMesh.setOptions({
-            maxNumFaces: 1,
-            refineLandmarks: false,
-            minDetectionConfidence: 0.5,
-            minTrackingConfidence: 0.5
-        });
-        faceMesh.onResults(onResults);
+        video.srcObject = stream;
+        await video.play();
 
-        async function startCameraDemo() {
-            completeTriggered = false;
-            activeScanArc = 0.1;
-            progressSteps = { left: false, right: false };
-            goToScreen(3);
-            
-            try {
-                currentStream = await navigator.mediaDevices.getUserMedia({
-                    video: {
-                        facingMode: "user",
-                        width: { ideal: window.innerHeight },
-                        height: { ideal: window.innerWidth }
-                    },
-                    audio: false
-                });
+        running = true;
+        lastFrameTime = 0;
+        tick();
 
-                videoElement.srcObject = currentStream;
-                videoElement.onloadedmetadata = () => {
-                    videoElement.play();
-                    tick();
-                };
-            } catch (err) {
-                console.error("iOS Camera initialization error: ", err);
-            }
+    } catch (error) {
+        console.error("Camera error:", error);
+        releaseCamera();
+
+        alert(
+            "Unable to start the camera. Please check your camera permission and try again."
+        );
+
+        goToScreen(2);
+    }
+}
+
+async function tick(timestamp = 0) {
+    if (!running || !stream) return;
+
+    if (
+        video.readyState >= video.HAVE_ENOUGH_DATA &&
+        !processing &&
+        timestamp - lastFrameTime > 90
+    ) {
+        processing = true;
+        lastFrameTime = timestamp;
+
+        try {
+            await faceMesh.send({ image: video });
+        } catch (error) {
+            console.error("Face tracking error:", error);
         }
 
-        async function tick() {
-            if (videoElement.readyState === videoElement.HAVE_ENOUGH_DATA && !completeTriggered) {
-                await faceMesh.send({ image: videoElement });
-            }
-            if (currentStream) {
-                animationFrameId = requestAnimationFrame(tick);
-            }
+        processing = false;
+    }
+
+    if (running) {
+        animationFrame = requestAnimationFrame(tick);
+    }
+}
+
+function onResults(results) {
+    if (!running) return;
+
+    if (results.image) {
+        drawCamera(results.image);
+    }
+
+    if (complete) return;
+
+    const faces = results.multiFaceLandmarks;
+
+    if (!faces || faces.length === 0) {
+        updateStatus("Looking for face...");
+        updateInstruction(
+            "Position your face",
+            "Move into the frame so your face can be detected."
+        );
+
+        guides.classList.remove("scanning");
+        return;
+    }
+
+    const landmarks = faces[0];
+
+    const nose = landmarks[1];
+    const leftCheek = landmarks[234];
+    const rightCheek = landmarks[454];
+
+    const leftDistance = Math.abs(nose.x - leftCheek.x);
+    const rightDistance = Math.abs(nose.x - rightCheek.x);
+
+    const ratio = leftDistance / Math.max(rightDistance, 0.001);
+
+    guides.classList.add("scanning");
+    updateStatus("Face detected", true);
+
+    if (scanStep === 0) {
+        if (!stepStarted) stepStarted = Date.now();
+
+        updateInstruction(
+            "Keep your head straight",
+            "Hold your face in the center."
+        );
+
+        if (Date.now() - stepStarted > 1300) {
+            scanStep = 1;
+            stepStarted = 0;
         }
 
-        function stopCameraDemo() {
-            if (animationFrameId) cancelAnimationFrame(animationFrameId);
-            if (currentStream) {
-                currentStream.getTracks().forEach(track => track.stop());
-                currentStream = null;
-            }
-            videoElement.srcObject = null;
-            goToScreen(2);
+        return;
+    }
+
+    if (scanStep === 1) {
+        updateStatus("Scanning first angle", true);
+        updateInstruction(
+            "Turn your head slowly",
+            "Gently look to one side."
+        );
+
+        if (ratio > 1.25) {
+            scanStep = 2;
         }
-    </script>
+
+        return;
+    }
+
+    if (scanStep === 2) {
+        updateStatus("Scanning second angle", true);
+        updateInstruction(
+            "Now turn the other way",
+            "Gently look toward the opposite side."
+        );
+
+        if (ratio < 0.8) {
+            scanStep = 3;
+        }
+
+        return;
+    }
+
+    if (scanStep === 3) {
+        updateStatus("Processing details", true);
+        updateInstruction(
+            "Face scan complete",
+            "Finishing the demonstration..."
+        );
+
+        complete = true;
+
+        setTimeout(() => {
+            releaseCamera();
+            goToScreen(4);
+        }, 1100);
+    }
+}
+
+function releaseCamera() {
+    running = false;
+
+    if (animationFrame) {
+        cancelAnimationFrame(animationFrame);
+        animationFrame = null;
+    }
+
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+    }
+
+    video.srcObject = null;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+function stopCameraDemo() {
+    releaseCamera();
+    resetScan();
+    goToScreen(2);
+}
+
+function resetDemo() {
+    releaseCamera();
+    resetScan();
+    goToScreen(1);
+}
+
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden && running) {
+        releaseCamera();
+    }
+});
+</script>
+
 </body>
 </html>
